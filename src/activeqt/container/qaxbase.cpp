@@ -286,6 +286,20 @@ public:
         propsigs.insert(propid, signal.nullTerminated());
     }
 
+    // IUnknown
+    // Strict connection point implementations (e.g. .NET COM interop) query the sink
+    // for the source dispinterface IID in Advise(); answer with our IDispatch.
+    STDMETHODIMP QueryInterface(REFIID riid, void **ppvObject) override
+    {
+        const HRESULT hr = QComObject<IDispatch, IPropertyNotifySink>::QueryInterface(riid, ppvObject);
+        if (hr != E_NOINTERFACE || ciid == IID_NULL || riid != ciid)
+            return hr;
+
+        *ppvObject = static_cast<IDispatch *>(this);
+        AddRef();
+        return S_OK;
+    }
+
     // IDispatch
     HRESULT __stdcall GetTypeInfoCount(unsigned int *) override
     { return E_NOTIMPL; }

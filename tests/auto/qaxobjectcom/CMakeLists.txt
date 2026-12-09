@@ -12,6 +12,7 @@ configure_file(
 qt_internal_add_test(tst_qaxobjectcom
     SOURCES
         propertynotifysource.h
+        strictconnectionpoint.h
         tst_qaxobjectcom.cpp
         ${CMAKE_CURRENT_BINARY_DIR}/tst_qaxobjectcom.exe.manifest
     LIBRARIES
