@@ -9,6 +9,7 @@
 #include <QtAxBase/private/qbstr_p.h>
 #include <QtCore/private/qcomptr_p.h>
 #include <QAxObject>
+#include "strictconnectionpoint.h"
 #include "propertynotifysource.h"
 
 class tst_qaxobjectcom : public QObject
@@ -115,6 +116,22 @@ private slots:
         QByteArray data = QByteArray(*receivedArg.data<unsigned char>());
 
         QCOMPARE_EQ(byteArray, data);
+    }
+
+    void comObject_advisesEventSink_whenSinkAnswersSourceInterfaceIid()
+    {
+        // Arrange
+        const ComPtr<StrictEventSource> source = makeComObject<StrictEventSource>();
+
+        // Act
+        const QAxObject control{ static_cast<IDispatch *>(source.Get()) };
+        // The container connects event sinks while generating the meta object,
+        // which happens on first use.
+        control.metaObject();
+
+        // Assert
+        QVERIFY(source->adviseCalled());
+        QCOMPARE_EQ(source->adviseResult(), S_OK);
     }
 
     void propertyChanged_isEmitted_whenSourceNotifiesThroughPropertyNotifySink()

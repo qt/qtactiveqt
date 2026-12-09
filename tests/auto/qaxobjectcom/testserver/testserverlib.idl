@@ -26,6 +26,16 @@ interface IComServer : IUnknown
 };
 
 [
+    uuid(6b1f3c2e-8d4a-4f7b-9e21-3a5c7d9f0b14)
+]
+dispinterface IComServerEvents
+{
+    properties:
+    methods:
+        [id(1)] void Notify();
+};
+
+[
     uuid(a3e5b7c9-1d2f-4a68-b0c4-6e8f9a1b2c3d)
 ]
 dispinterface IComServerBindable
@@ -48,6 +58,15 @@ library ComServerLib
     coclass TestServer
     {
         interface IComServer;
+    };
+
+    [
+        uuid(0c7e9a41-2b3d-4e58-a6f1-d82c5b4e7a93),
+    ]
+    coclass TestEventSource
+    {
+        [default] interface IComServer;
+        [default, source] dispinterface IComServerEvents;
     };
 
     [
