@@ -534,6 +534,16 @@ QAxBasePrivate::~QAxBasePrivate()
     CoFreeUnusedLibraries();
 }
 
+// Looks up an event sink without calling QHash::value(): that takes the address
+// of the stored ComPtr, which invokes ComPtr::operator&() and releases the
+// entry. constFind() hands out a const reference, so the stored sink is left alone.
+static ComPtr<QAxEventSink> findEventSink(const QAxBasePrivate::UuidEventSinkHash &sinks,
+                                          const QUuid &id)
+{
+    const auto it = sinks.constFind(id);
+    return it != sinks.cend() ? it.value() : ComPtr<QAxEventSink>();
+}
+
 QByteArray QAxEventSink::findProperty(DISPID dispID)
 {
     // look up in cache, and fall back to
@@ -2228,7 +2238,7 @@ void MetaObjectGenerator::addChangedSignal(const QByteArray &function, const QBy
 {
     ComPtr<QAxEventSink> eventSink;
     if (d) {
-        eventSink = d->eventSink.value(iid_propNotifySink);
+        eventSink = findEventSink(d->eventSink, iid_propNotifySink);
         if (!eventSink && d->useEventSink) {
             eventSink = makeComObject<QAxEventSink>(that);
             d->eventSink.insert(iid_propNotifySink, eventSink);
@@ -2658,7 +2668,7 @@ void MetaObjectGenerator::readEventInterface(ITypeInfo *eventinfo, IConnectionPo
     if (d) {
         IID conniid;
         cpoint->GetConnectionInterface(&conniid);
-        eventSink = d->eventSink.value(QUuid(conniid));
+        eventSink = findEventSink(d->eventSink, QUuid(conniid));
         if (!eventSink) {
             eventSink = makeComObject<QAxEventSink>(that);
             d->eventSink.insert(QUuid(conniid), eventSink);
@@ -2751,7 +2761,7 @@ void MetaObjectGenerator::readEventInfo()
                 // get information about type
                 if (conniid == IID_IPropertyNotifySink) {
                     // test whether property notify sink has been created already, and advise on it
-                    ComPtr<QAxEventSink> eventSink = d->eventSink.value(iid_propNotifySink);
+                    ComPtr<QAxEventSink> eventSink = findEventSink(d->eventSink, iid_propNotifySink);
                     if (eventSink)
                         eventSink->advise(cpoint.Get(), conniid);
                     continue;
@@ -2792,7 +2802,7 @@ void MetaObjectGenerator::readEventInfo()
                         if (cpoint) {
                             if (eventattr->guid == IID_IPropertyNotifySink) {
                                 // test whether property notify sink has been created already, and advise on it
-                                ComPtr<QAxEventSink> eventSink = d->eventSink.value(iid_propNotifySink);
+                                ComPtr<QAxEventSink> eventSink = findEventSink(d->eventSink, iid_propNotifySink);
                                 if (eventSink)
                                     eventSink->advise(cpoint.Get(), eventattr->guid);
                                 continue;

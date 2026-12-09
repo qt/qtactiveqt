@@ -11,6 +11,7 @@ configure_file(
 
 qt_internal_add_test(tst_qaxobjectcom
     SOURCES
+        propertynotifysource.h
         tst_qaxobjectcom.cpp
         ${CMAKE_CURRENT_BINARY_DIR}/tst_qaxobjectcom.exe.manifest
     LIBRARIES
@@ -30,4 +31,9 @@ add_dependencies(tst_qaxobjectcom testserver)
 qt6_target_typelibs(tst_qaxobjectcom
     LIBRARIES
         ${CMAKE_CURRENT_BINARY_DIR}/testserver/testserverlib.tlb
+)
+
+# Type library the test loads for in-process event source type info
+target_compile_definitions(tst_qaxobjectcom PRIVATE
+    TESTSERVER_TLB="${CMAKE_CURRENT_BINARY_DIR}/testserver/testserverlib.tlb"
 )

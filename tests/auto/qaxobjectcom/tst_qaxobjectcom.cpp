@@ -8,6 +8,8 @@
 #include "../conversion/comutil_p.h"
 #include <QtAxBase/private/qbstr_p.h>
 #include <QtCore/private/qcomptr_p.h>
+#include <QAxObject>
+#include "propertynotifysource.h"
 
 class tst_qaxobjectcom : public QObject
 {
@@ -113,6 +115,83 @@ private slots:
         QByteArray data = QByteArray(*receivedArg.data<unsigned char>());
 
         QCOMPARE_EQ(byteArray, data);
+    }
+
+    void propertyChanged_isEmitted_whenSourceNotifiesThroughPropertyNotifySink()
+    {
+        // Arrange
+        // The sink's connection point IID is IID_IPropertyNotifySink, so
+        // QueryInterface() must hand out a genuine IPropertyNotifySink and
+        // not the IDispatch used for source dispinterfaces.
+        const ComPtr<PropertyNotifySource> source = makeComObject<PropertyNotifySource>();
+        QAxObject control{ static_cast<IDispatch *>(source.Get()) };
+        // The container connects event sinks while generating the meta object,
+        // which happens on first use.
+        control.metaObject();
+
+        QVERIFY(source->adviseCalled());
+        QCOMPARE_EQ(source->adviseResult(), S_OK);
+
+        QSignalSpy spy{ &control, &QAxObject::propertyChanged };
+
+        // Act
+        const HRESULT hr = source->notifyChanged(kBindableValueDispId);
+
+        // Assert
+        QCOMPARE_EQ(hr, S_OK);
+        QCOMPARE_EQ(spy.size(), 1);
+        QCOMPARE_EQ(spy.first().first().toString(), QStringLiteral("value"));
+    }
+
+    void typedChangedSignal_isEmitted_whenSourceNotifiesThroughPropertyNotifySink()
+    {
+        // Arrange
+        const ComPtr<PropertyNotifySource> source = makeComObject<PropertyNotifySource>();
+        QAxObject control{ static_cast<IDispatch *>(source.Get()) };
+        control.metaObject();
+
+        QCOMPARE_EQ(source->adviseCount(), 1);
+
+        QSignalSpy spy{ &control, SIGNAL(valueChanged(int)) };
+        QVERIFY(spy.isValid());
+
+        // Act
+        const HRESULT hr = source->notifyChanged(kBindableValueDispId);
+
+        // Assert
+        QCOMPARE_EQ(hr, S_OK);
+        QCOMPARE_EQ(spy.size(), 1);
+        QCOMPARE_EQ(spy.first().first().toInt(), kBindableValue);
+    }
+
+    void changedSignals_areEmittedForEachBindableProperty_whenSourceNotifies()
+    {
+        // Arrange
+        // Both properties register their mapping with the same sink. If looking
+        // up the sink for the second property returned nothing, it would replace
+        // the first one's sink and the first property would lose its signal.
+        const ComPtr<PropertyNotifySource> source = makeComObject<PropertyNotifySource>();
+        QAxObject control{ static_cast<IDispatch *>(source.Get()) };
+        control.metaObject();
+
+        QCOMPARE_EQ(source->adviseCount(), 1);
+
+        QSignalSpy valueSpy{ &control, SIGNAL(valueChanged(int)) };
+        QSignalSpy otherSpy{ &control, SIGNAL(OtherChanged(int)) };
+        QVERIFY(valueSpy.isValid());
+        QVERIFY(otherSpy.isValid());
+
+        // Act
+        const HRESULT valueHr = source->notifyChanged(kBindableValueDispId);
+        const HRESULT otherHr = source->notifyChanged(kBindableOtherDispId);
+
+        // Assert
+        QCOMPARE_EQ(valueHr, S_OK);
+        QCOMPARE_EQ(otherHr, S_OK);
+        QCOMPARE_EQ(valueSpy.size(), 1);
+        QCOMPARE_EQ(valueSpy.first().first().toInt(), kBindableValue);
+        QCOMPARE_EQ(otherSpy.size(), 1);
+        QCOMPARE_EQ(otherSpy.first().first().toInt(), kBindableOther);
     }
 };
 
