@@ -26,6 +26,17 @@ interface IComServer : IUnknown
 };
 
 [
+    uuid(a3e5b7c9-1d2f-4a68-b0c4-6e8f9a1b2c3d)
+]
+dispinterface IComServerBindable
+{
+    properties:
+        [id(10), bindable, requestedit] int Value;
+        [id(11), bindable, requestedit] int Other;
+    methods:
+};
+
+[
     uuid(104d435f-7504-4786-aae7-b22745450c4c),
     version(1.0),
 ]
@@ -37,5 +48,13 @@ library ComServerLib
     coclass TestServer
     {
         interface IComServer;
+    };
+
+    [
+        uuid(5d2a8f13-7c64-4b09-83e5-1f9a6e30c7d2),
+    ]
+    coclass TestBindableSource
+    {
+        [default] dispinterface IComServerBindable;
     };
 };
