@@ -4,8 +4,6 @@
 cmake_minimum_required(VERSION 3.16)
 project(qutlook LANGUAGES CXX)
 
-set(CMAKE_AUTOMOC ON)
-
 if(NOT DEFINED INSTALL_EXAMPLESDIR)
     set(INSTALL_EXAMPLESDIR "examples")
 endif()
@@ -13,6 +11,8 @@ endif()
 set(INSTALL_EXAMPLEDIR "${INSTALL_EXAMPLESDIR}/activeqt/qutlook")
 
 find_package(Qt6 REQUIRED COMPONENTS AxContainer Core Gui Widgets)
+
+qt_standard_project_setup()
 
 qt_add_executable(qutlook
     addressview.cpp addressview.h
@@ -24,13 +24,13 @@ set_target_properties(qutlook PROPERTIES
     MACOSX_BUNDLE TRUE
 )
 
-qt6_target_typelibs(qutlook LIBRARIES "msoutl:{00062FFF-0000-0000-C000-000000000046}")
+qt_target_typelibs(qutlook LIBRARIES "msoutl:{00062FFF-0000-0000-C000-000000000046}")
 
-target_link_libraries(qutlook PUBLIC
-    Qt::AxContainer
-    Qt::Core
-    Qt::Gui
-    Qt::Widgets
+target_link_libraries(qutlook PRIVATE
+    Qt6::AxContainer
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Widgets
 )
 
 install(TARGETS qutlook
